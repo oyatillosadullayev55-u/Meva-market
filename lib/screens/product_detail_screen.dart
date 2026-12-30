@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../models/product.dart';
 import '../l10n/app_localizations.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final Product product;
   final AppLanguage language;
-  final Function(Product, {int quantity}) onAddToCart;
 
   const ProductDetailScreen({
     super.key,
     required this.product,
     required this.language,
-    required this.onAddToCart,
   });
 
   @override
@@ -164,8 +163,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           height: 54,
                           child: ElevatedButton.icon(
                             onPressed: () {
-                              widget.onAddToCart(widget.product, quantity: _quantity);
-                              Navigator.pop(context);
+                              context.pop<int>(_quantity);
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.green.shade700,

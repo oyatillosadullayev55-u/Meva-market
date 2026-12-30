@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/product.dart';
-import '../models/cart_item.dart';
+import '../models/cart.dart';
 import '../l10n/app_localizations.dart';
 import 'home_screen.dart';
 import 'cart_screen.dart';
@@ -32,18 +32,11 @@ class MainContainerScreen extends StatefulWidget {
 
 class _MainContainerScreenState extends State<MainContainerScreen> {
   int _currentIndex = 0;
-  final List<CartItem> _cartItems = [];
+  final _cart = Cart();
 
   void _addToCart(Product product, {int quantity = 1}) {
     final l10n = AppLocalizations(widget.language);
-    setState(() {
-      final index = _cartItems.indexWhere((item) => item.product.id == product.id);
-      if (index >= 0) {
-        _cartItems[index].quantity += quantity;
-      } else {
-        _cartItems.add(CartItem(product: product, quantity: quantity));
-      }
-    });
+    setState(() => _cart.add(product, quantity: quantity));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -83,6 +76,7 @@ class _MainContainerScreenState extends State<MainContainerScreen> {
           label: l10n.get('cart'),
           textColor: Colors.amberAccent,
           onPressed: () {
+            if (!mounted) return;
             setState(() {
               _currentIndex = 1;
             });
@@ -99,22 +93,12 @@ class _MainContainerScreenState extends State<MainContainerScreen> {
     );
   }
 
-  void _updateCartQuantity(String productId, int delta) {
-    setState(() {
-      final index = _cartItems.indexWhere((item) => item.product.id == productId);
-      if (index >= 0) {
-        _cartItems[index].quantity += delta;
-        if (_cartItems[index].quantity <= 0) {
-          _cartItems.removeAt(index);
-        }
-      }
-    });
+  void _updateCartQuantity(String id, int delta) {
+    setState(() => _cart.adjust(id, delta));
   }
 
-  void _removeCartItem(String productId) {
-    setState(() {
-      _cartItems.removeWhere((item) => item.product.id == productId);
-    });
+  void _removeCartItem(String id) {
+    setState(() => _cart.remove(id));
   }
 
   @override
@@ -125,12 +109,12 @@ class _MainContainerScreenState extends State<MainContainerScreen> {
       HomeScreen(language: widget.language, onAddToCart: _addToCart),
       CartScreen(
         language: widget.language,
-        cartItems: _cartItems,
+        cartItems: _cart.items,
         onUpdateQuantity: _updateCartQuantity,
         onRemoveItem: _removeCartItem,
         onCheckout: () {
           setState(() {
-            _cartItems.clear();
+            _cart.clear();
           });
           showDialog(
             context: context,
@@ -175,13 +159,13 @@ class _MainContainerScreenState extends State<MainContainerScreen> {
           ),
           NavigationDestination(
             icon: Badge(
-              isLabelVisible: _cartItems.isNotEmpty,
-              label: Text(_cartItems.fold(0, (sum, item) => sum + item.quantity).toString()),
+              isLabelVisible: _cart.count > 0,
+              label: Text(_cart.count.toString()),
               child: const Icon(Icons.shopping_cart_outlined),
             ),
             selectedIcon: Badge(
-              isLabelVisible: _cartItems.isNotEmpty,
-              label: Text(_cartItems.fold(0, (sum, item) => sum + item.quantity).toString()),
+              isLabelVisible: _cart.count > 0,
+              label: Text(_cart.count.toString()),
               child: const Icon(Icons.shopping_cart),
             ),
             label: l10n.get('cart'),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'router/app_router.dart';
-import 'l10n/app_localizations.dart';
 
 void main() {
   runApp(const MevaMarketApp());
@@ -14,78 +13,44 @@ class MevaMarketApp extends StatefulWidget {
 }
 
 class _MevaMarketAppState extends State<MevaMarketApp> {
-  bool _isLoggedIn = false;
-  String _userName = '';
-  String _userPhone = '';
-  AppLanguage _language = AppLanguage.uz;
-  ThemeMode _themeMode = ThemeMode.light;
+  final _session = MarketSession();
+  late final _router = AppRouter.createRouter(_session);
 
-  void _login(String name, String phone) {
-    setState(() {
-      _isLoggedIn = true;
-      _userName = name;
-      _userPhone = phone;
-    });
-  }
-
-  void _logout() {
-    setState(() {
-      _isLoggedIn = false;
-      _userName = '';
-      _userPhone = '';
-    });
-  }
-
-  void _changeLanguage(AppLanguage lang) {
-    setState(() {
-      _language = lang;
-    });
-  }
-
-  void _changeTheme(ThemeMode mode) {
-    setState(() {
-      _themeMode = mode;
-    });
+  @override
+  void dispose() {
+    _router.dispose();
+    _session.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final router = AppRouter.createRouter(
-      isLoggedIn: _isLoggedIn,
-      userName: _userName,
-      userPhone: _userPhone,
-      language: _language,
-      themeMode: _themeMode,
-      onLogin: _login,
-      onLogout: _logout,
-      onLanguageChanged: _changeLanguage,
-      onThemeChanged: _changeTheme,
-      onAddToCart: (product, {quantity = 1}) {},
-    );
-
-    return MaterialApp.router(
-      title: 'Meva Market',
-      debugShowCheckedModeBanner: false,
-      themeMode: _themeMode,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2E7D32),
-          secondary: const Color(0xFFFF8F00),
-          brightness: Brightness.light,
+    return ListenableBuilder(
+      listenable: _session,
+      builder: (context, _) => MaterialApp.router(
+        title: 'Meva Market',
+        debugShowCheckedModeBanner: false,
+        themeMode: _session.themeMode,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF2E7D32),
+            secondary: const Color(0xFFFF8F00),
+            brightness: Brightness.light,
+          ),
+          useMaterial3: true,
+          fontFamily: 'Roboto',
         ),
-        useMaterial3: true,
-        fontFamily: 'Roboto',
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2E7D32),
-          secondary: const Color(0xFFFF8F00),
-          brightness: Brightness.dark,
+        darkTheme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF2E7D32),
+            secondary: const Color(0xFFFF8F00),
+            brightness: Brightness.dark,
+          ),
+          useMaterial3: true,
+          fontFamily: 'Roboto',
         ),
-        useMaterial3: true,
-        fontFamily: 'Roboto',
+        routerConfig: _router,
       ),
-      routerConfig: router,
     );
   }
 }

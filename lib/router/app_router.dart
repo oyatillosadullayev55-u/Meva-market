@@ -6,63 +6,81 @@ import '../screens/login_screen.dart';
 import '../screens/main_container_screen.dart';
 import '../screens/product_detail_screen.dart';
 
+class MarketSession extends ChangeNotifier {
+  String _name = '';
+  String _phone = '';
+  bool _loggedIn = false;
+  AppLanguage _language = AppLanguage.uz;
+  ThemeMode _theme = ThemeMode.light;
+
+  ThemeMode get themeMode => _theme;
+
+  void login(String name, String phone) {
+    _name = name;
+    _phone = phone;
+    _loggedIn = true;
+    notifyListeners();
+  }
+
+  void logout() {
+    _name = '';
+    _phone = '';
+    _loggedIn = false;
+    notifyListeners();
+  }
+
+  void changeLanguage(AppLanguage value) {
+    _language = value;
+    notifyListeners();
+  }
+
+  void changeTheme(ThemeMode value) {
+    _theme = value;
+    notifyListeners();
+  }
+}
+
 class AppRouter {
-  static GoRouter createRouter({
-    required bool isLoggedIn,
-    required String userName,
-    required String userPhone,
-    required AppLanguage language,
-    required ThemeMode themeMode,
-    required Function(String, String) onLogin,
-    required VoidCallback onLogout,
-    required Function(AppLanguage) onLanguageChanged,
-    required Function(ThemeMode) onThemeChanged,
-    required Function(Product, {int quantity}) onAddToCart,
-  }) {
+  static GoRouter createRouter(MarketSession session) {
     return GoRouter(
-      initialLocation: isLoggedIn ? '/' : '/login',
+      initialLocation: '/login',
+      refreshListenable: session,
       redirect: (context, state) {
-        final loggingIn = state.uri.path == '/login';
-        if (!isLoggedIn && !loggingIn) return '/login';
-        if (isLoggedIn && loggingIn) return '/';
+        final login = state.uri.path == '/login';
+        if (!session._loggedIn && !login) return '/login';
+        if (session._loggedIn && login) return '/';
         return null;
       },
       routes: [
         GoRoute(
           path: '/login',
           builder: (context, state) => LoginScreen(
-            language: language,
-            onLoginSuccess: (name, phone) {
-              onLogin(name, phone);
-              context.go('/');
-            },
+            language: session._language,
+            onLoginSuccess: session.login,
           ),
         ),
         GoRoute(
           path: '/',
-          builder: (context, state) => MainContainerScreen(
-            userName: userName,
-            userPhone: userPhone,
-            language: language,
-            themeMode: themeMode,
-            onLanguageChanged: onLanguageChanged,
-            onThemeChanged: onThemeChanged,
-            onLogout: () {
-              onLogout();
-              context.go('/login');
-            },
+          builder: (context, state) => ListenableBuilder(
+            listenable: session,
+            builder: (context, _) => MainContainerScreen(
+              userName: session._name,
+              userPhone: session._phone,
+              language: session._language,
+              themeMode: session.themeMode,
+              onLanguageChanged: session.changeLanguage,
+              onThemeChanged: session.changeTheme,
+              onLogout: session.logout,
+            ),
           ),
         ),
         GoRoute(
           path: '/product-detail',
-          builder: (context, state) {
-            final product = state.extra as Product;
-            return ProductDetailScreen(
-              product: product,
-              language: language,
-              onAddToCart: onAddToCart,
-            );
-          },
+          redirect: (context, state) => state.extra is Product ? null : '/',
+          builder: (context, state) => ProductDetailScreen(
+            product: state.extra as Product,
+            language: session._language,
+          ),
         ),
       ],
     );
