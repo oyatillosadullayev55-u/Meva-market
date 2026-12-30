@@ -191,8 +191,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     return ProductCard(
                       product: product,
                       language: widget.language,
-                      onTap: () {
-                        context.push('/product-detail', extra: product);
+                      onTap: () async {
+                        final quantity = await context.push<int>(
+                          '/product-detail',
+                          extra: product,
+                        );
+                        if (!mounted || quantity == null || quantity < 1) return;
+                        widget.onAddToCart(product, quantity: quantity);
                       },
                       onAdd: () => widget.onAddToCart(product),
                     );
