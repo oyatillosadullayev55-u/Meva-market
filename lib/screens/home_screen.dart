@@ -172,7 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     return SliverGrid(
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: count,
-                        mainAxisExtent: (width / count).clamp(140, 245).toDouble() + 125 * scale.clamp(1, 4),
+                        mainAxisExtent: (width / count).clamp(140, 245).toDouble() + 125 * scale.clamp(1, 4).toDouble(),
                         mainAxisSpacing: 14, crossAxisSpacing: 12,
                       ),
                       delegate: SliverChildBuilderDelegate((context, index) {

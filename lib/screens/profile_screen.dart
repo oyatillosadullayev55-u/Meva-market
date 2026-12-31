@@ -62,6 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: phoneController,
+              readOnly: true,
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(labelText: l10n.get('phoneHint')),
             ),
@@ -227,93 +228,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _showAddresses(BuildContext context) {
-    final l10n = AppLocalizations(widget.language);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.get('deliveryAddresses')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.location_on, color: Colors.green),
-              title: const Text('Asosiy manzil'),
-              subtitle: Text(l10n.get('address')),
-            ),
-          ],
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showPaymentMethods(BuildContext context) {
-    final l10n = AppLocalizations(widget.language);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.get('paymentMethods')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            ListTile(
-              leading: Icon(Icons.credit_card, color: Colors.indigo),
-              title: Text('UzCard / Humo'),
-              subtitle: Text('•••• 4589'),
-            ),
-            ListTile(
-              leading: Icon(Icons.money, color: Colors.green),
-              title: Text('Naqd pul'),
-              subtitle: Text('Yetkazib berilganda to\'lov'),
-            ),
-          ],
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _showSupport(BuildContext context) {
-    final l10n = AppLocalizations(widget.language);
-    showDialog(
+    final l = AppLocalizations(widget.language);
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(l10n.get('support')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
-            Text('Savollar va takliflar uchun biz bilan bog\'laning:'),
-            SizedBox(height: 12),
-            ListTile(
-              leading: Icon(Icons.phone, color: Colors.green),
-              title: Text('+998 71 200-00-00'),
-            ),
-            ListTile(
-              leading: Icon(Icons.telegram, color: Colors.blue),
-              title: Text('@MevaMarketSupport'),
-            ),
-          ],
-        ),
+        title: Text(l.get('support')),
+        content: Text(l.get('usage')),
         actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
-            child: const Text('Yopish'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
         ],
       ),
     );
@@ -394,16 +317,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: Icons.history_rounded,
                     title: l10n.get('ordersHistory'),
                     onTap: () => _showOrdersHistory(context),
-                  ),
-                  ProfileMenuItem(
-                    icon: Icons.location_on_outlined,
-                    title: l10n.get('deliveryAddresses'),
-                    onTap: () => _showAddresses(context),
-                  ),
-                  ProfileMenuItem(
-                    icon: Icons.payment_rounded,
-                    title: l10n.get('paymentMethods'),
-                    onTap: () => _showPaymentMethods(context),
                   ),
                   ProfileMenuItem(
                     icon: Icons.language_rounded,

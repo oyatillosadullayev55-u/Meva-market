@@ -92,38 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       filled: true,
                       fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
                     ),
-                    validator: (val) => val == null || !RegExp(r'^\+?[0-9]{7,15} : null,
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 54,
-                    child: ElevatedButton(
-                      onPressed: _submit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green.shade700,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: Text(
-                        l10n.get('loginButton'),
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-).hasMatch(val.replaceAll(RegExp(r'[\s()-]'), '')) ? l10n.get('phoneHint') : null,
+                    validator: (val) => val == null || !RegExp(r'^\+?[0-9]{7,15}$').hasMatch(val.replaceAll(RegExp(r'[\s()-]'), '')) ? l10n.get('phoneHint') : null,
                   ),
                   const SizedBox(height: 24),
                   SizedBox(
