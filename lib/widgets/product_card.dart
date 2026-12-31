@@ -48,6 +48,7 @@ class ProductCard extends StatelessWidget {
                       child: Image.network(
                         product.imageUrl,
                         width: double.infinity,
+                        cacheWidth: 480,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) => Container(
                           color: Colors.grey.shade100,
