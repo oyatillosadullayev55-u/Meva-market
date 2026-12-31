@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import '../widgets/profile_menu_item.dart';
+import '../services/basket_store.dart';
+import '../data/mock_data.dart';
 import '../l10n/app_localizations.dart';
 
 class ProfileScreen extends StatefulWidget {
+  final List<LocalOrder> history;
   final String userName;
   final String userPhone;
   final AppLanguage language;
@@ -14,6 +17,7 @@ class ProfileScreen extends StatefulWidget {
 
   const ProfileScreen({
     super.key,
+    this.history = const [],
     required this.userName,
     required this.userPhone,
     required this.language,
@@ -187,25 +191,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showOrdersHistory(BuildContext context) {
-    final l10n = AppLocalizations(widget.language);
-    showModalBottomSheet(
+    final l = AppLocalizations(widget.language);
+    showModalBottomSheet<void>(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           children: [
-            Text(l10n.get('ordersHistory'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16),
-            ListTile(
-              leading: const Icon(Icons.local_shipping, color: Colors.green),
-              title: const Text('Buyurtma #1024'),
-              subtitle: const Text('Qizil Olma, Banan • 37,000 so\'m'),
-              trailing: const Chip(label: Text('Yetkazildi', style: TextStyle(color: Colors.white, fontSize: 12)), backgroundColor: Colors.green),
-            ),
-            const SizedBox(height: 20),
+            Text(l.get('ordersHistory'), style: Theme.of(ctx).textTheme.titleLarge),
+            Text(l.get('local')),
+            const SizedBox(height: 12),
+            if (widget.history.isEmpty) Text(l.get('noOrders')),
+            for (final order in widget.history)
+              ExpansionTile(
+                leading: Icon(order.receipt == null ? Icons.science_outlined : Icons.receipt_long),
+                title: Text('${order.total} UZS'),
+                subtitle: Text('${order.date.toLocal().toString().substring(0, 16)} · '
+                    '${l.get(order.receipt == null ? "orderSuccess" : "savedOrder")}'),
+                children: [
+                  if (order.receipt != null) SelectableText(order.receipt!),
+                  for (final product in kProducts)
+                    if (order.lines.containsKey(product.id))
+                      ListTile(
+                        title: Text(l.get(product.nameKey)),
+                        trailing: Text('× ${order.lines[product.id]}'),
+                      ),
+                ],
+              ),
           ],
         ),
       ),

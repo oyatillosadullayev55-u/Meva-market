@@ -34,7 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final l10n = AppLocalizations(widget.language);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -74,9 +74,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       filled: true,
-                      fillColor: Colors.grey.shade50,
+                      fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
                     ),
-                    validator: (val) => val == null || val.isEmpty ? 'Iltimos ismingizni kiriting' : null,
+                    validator: (val) => val == null || val.trim().isEmpty ? l10n.get('nameHint') : null,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -90,9 +90,40 @@ class _LoginScreenState extends State<LoginScreen> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       filled: true,
-                      fillColor: Colors.grey.shade50,
+                      fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
                     ),
-                    validator: (val) => val == null || val.isEmpty ? 'Iltimos telefon raqamingizni kiriting' : null,
+                    validator: (val) => val == null || !RegExp(r'^\+?[0-9]{7,15} : null,
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton(
+                      onPressed: _submit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green.shade700,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: Text(
+                        l10n.get('loginButton'),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+).hasMatch(val.replaceAll(RegExp(r'[\s()-]'), '')) ? l10n.get('phoneHint') : null,
                   ),
                   const SizedBox(height: 24),
                   SizedBox(

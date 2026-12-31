@@ -7,6 +7,8 @@ class ProductCard extends StatelessWidget {
   final AppLanguage language;
   final VoidCallback onTap;
   final VoidCallback onAdd;
+  final bool favorite;
+  final VoidCallback onFavorite;
 
   const ProductCard({
     super.key,
@@ -14,6 +16,8 @@ class ProductCard extends StatelessWidget {
     required this.language,
     required this.onTap,
     required this.onAdd,
+    required this.favorite,
+    required this.onFavorite,
   });
 
   @override
@@ -40,6 +44,7 @@ class ProductCard extends StatelessWidget {
           children: [
             Expanded(
               child: Stack(
+                fit: StackFit.expand,
                 children: [
                   Hero(
                     tag: 'product_${product.id}',
@@ -55,6 +60,14 @@ class ProductCard extends StatelessWidget {
                           child: const Center(child: Icon(Icons.image_not_supported, color: Colors.grey)),
                         ),
                       ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 4, left: 4,
+                    child: IconButton.filledTonal(
+                      tooltip: l10n.get(favorite ? 'unsave' : 'saveItem'),
+                      onPressed: onFavorite,
+                      icon: Icon(favorite ? Icons.favorite : Icons.favorite_border),
                     ),
                   ),
                   Positioned(
@@ -118,7 +131,7 @@ class ProductCard extends StatelessWidget {
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
-                    height: 36,
+                    height: 46,
                     child: ElevatedButton.icon(
                       onPressed: onAdd,
                       style: ElevatedButton.styleFrom(
@@ -131,7 +144,7 @@ class ProductCard extends StatelessWidget {
                         ),
                       ),
                       icon: const Icon(Icons.add_shopping_cart, size: 16),
-                      label: Text(l10n.get('addToCart'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      label: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.get('addToCart'))),
                     ),
                   ),
                 ],

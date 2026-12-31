@@ -114,7 +114,7 @@ class CartScreen extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${item.product.price.toStringAsFixed(0)} so\'m',
+                                      '${item.totalPrice.toStringAsFixed(0)} so\'m',
                                       style: TextStyle(color: Colors.green.shade500, fontWeight: FontWeight.w700, fontSize: 14),
                                     ),
                                     const SizedBox(height: 4),
@@ -225,7 +225,7 @@ class CartScreen extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            l10n.get('checkout'),
+                            l10n.get('review'),
                             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                           ),
                         ),
