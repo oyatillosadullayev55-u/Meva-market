@@ -6,7 +6,13 @@ Multilingual Flutter storefront with a demo catalog and an in-memory cart.
 
 Explore a mock catalog, filter products, open a product, choose a quantity and manage a cart. The interface supports Uzbek, Russian and English, with light and dark themes.
 
-The login form collects a name and phone number locally. Use sample data. Checkout clears the cart and displays a confirmation dialog. There is no server-side order, payment or identity verification.
+The form is a local profile, not authentication. Default builds show a demo review sheet. Only confirmation clears the cart.
+
+## Optional order API
+
+Run `cd backend && python3 -m unittest && python3 orders.py` with Python 3.11+. The SQLite service listens on 127.0.0.1:8080. Set ORDER_DB to choose the database path. For Android use a trusted HTTPS reverse proxy and build with `flutter run --dart-define=ORDER_URL=https://YOUR_HOST/orders`. The API accepts 1–99 units per item and recalculates prices including the 15,000 UZS delivery estimate. Keep backend PRICES aligned with lib/data/mock_data.dart.
+
+Only product IDs, quantities, total and a random request ID leave the device. A retry of the same basket within the same open session reuses its key. A matching receipt clears the cart. No phone number, address, payment or dispatch is processed. This is a development service. Before exposing it publicly add authentication, rate limits, deployment monitoring and backups. Browser clients require a same-origin setup or an appropriate proxy.
 
 ## Manual check
 

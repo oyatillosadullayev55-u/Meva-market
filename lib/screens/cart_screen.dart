@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/order_api.dart';
 import '../models/cart_item.dart';
 import '../l10n/app_localizations.dart';
 
@@ -23,7 +24,7 @@ class CartScreen extends StatelessWidget {
     final l10n = AppLocalizations(language);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final subtotal = cartItems.fold(0.0, (sum, item) => sum + item.totalPrice);
-    final deliveryFee = cartItems.isEmpty ? 0.0 : 15000.0;
+    final deliveryFee = cartItems.isEmpty ? 0.0 : OrderApi.delivery.toDouble();
     final totalAmount = subtotal + (cartItems.isEmpty ? 0 : deliveryFee);
 
     return Scaffold(

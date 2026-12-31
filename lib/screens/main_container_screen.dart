@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/product.dart';
 import '../models/cart.dart';
+import '../services/order_api.dart';
 import '../l10n/app_localizations.dart';
 import 'home_screen.dart';
 import 'cart_screen.dart';
@@ -33,6 +34,90 @@ class MainContainerScreen extends StatefulWidget {
 class _MainContainerScreenState extends State<MainContainerScreen> {
   int _currentIndex = 0;
   final _cart = Cart();
+
+  final _api = OrderApi();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _api.dispose();
+    super.dispose();
+  }
+
+  Future<void> _checkout() async {
+    if (_busy || _cart.count == 0) return;
+    final l = AppLocalizations(widget.language);
+    final items = _cart.items;
+    const demo = OrderApi.endpoint == '';
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l.get('cart'), style: Theme.of(sheet).textTheme.headlineSmall),
+              for (final row in items)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l.get(row.product.nameKey)),
+                  subtitle: Text('${row.quantity} × ${row.product.price.toStringAsFixed(0)} UZS'),
+                  trailing: Text('${row.totalPrice.toStringAsFixed(0)} UZS'),
+                ),
+              const Divider(),
+              Text('${l.get("deliveryFee")} · ${OrderApi.delivery} UZS'),
+              const SizedBox(height: 8),
+              Text('${l.get("total")} · ${OrderApi.total(items)} UZS',
+                  style: Theme.of(sheet).textTheme.titleLarge),
+              const SizedBox(height: 16),
+              Text(l.get(demo ? 'demoNote' : 'orderNote')),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => Navigator.pop(sheet, true),
+                child: Text(l.get(demo ? 'demoAction' : 'checkout')),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(sheet, false),
+                child: Text(l.get('backToCart')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    setState(() => _busy = true);
+    String? receipt;
+    try {
+      if (!demo) receipt = await _api.submit(items);
+    } on Exception {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.get('submitError'))),
+        );
+      }
+      return;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    if (!mounted) return;
+    setState(_cart.clear);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.get(demo ? 'orderSuccess' : 'savedOrder')),
+        content: SelectableText(receipt ?? l.get('orderSuccessDesc')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+        ],
+      ),
+    );
+  }
 
   void _addToCart(Product product, {int quantity = 1}) {
     final l10n = AppLocalizations(widget.language);
@@ -112,24 +197,7 @@ class _MainContainerScreenState extends State<MainContainerScreen> {
         cartItems: _cart.items,
         onUpdateQuantity: _updateCartQuantity,
         onRemoveItem: _removeCartItem,
-        onCheckout: () {
-          setState(() {
-            _cart.clear();
-          });
-          showDialog(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: Text(l10n.get('orderSuccess')),
-              content: Text(l10n.get('orderSuccessDesc')),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('OK'),
-                ),
-              ],
-            ),
-          );
-        },
+        onCheckout: _checkout,
       ),
       ProfileScreen(
         userName: widget.userName,
@@ -143,10 +211,16 @@ class _MainContainerScreenState extends State<MainContainerScreen> {
     ];
 
     return Scaffold(
-      body: screens[_currentIndex],
+      body: Stack(
+        children: [
+          AbsorbPointer(absorbing: _busy, child: screens[_currentIndex]),
+          if (_busy) const Center(child: CircularProgressIndicator()),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {
+          if (_busy) return;
           setState(() {
             _currentIndex = index;
           });
