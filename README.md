@@ -1,38 +1,86 @@
 # Meva Market
 
-Multilingual Flutter storefront with a demo catalog and a locally saved basket.
+[![GitHub Actions](https://github.com/oyatillosadullayev55-u/Meva-market/actions/workflows/market-checks.yml/badge.svg)](https://github.com/oyatillosadullayev55-u/Meva-market/actions/workflows/market-checks.yml)
 
-## Scope
+Flutter’da yozilgan meva do‘koni. Katalog, sevimlilar, savat va buyurtmalar tarixi o‘zbek, rus va ingliz tillarida ishlaydi. Buyurtmalarni serverda saqlash uchun Python va SQLite xizmati bor.
 
-Explore a mock catalog, filter products, open a product, choose a quantity and manage a cart. The interface supports Uzbek, Russian and English, with light and dark themes.
+> **Standart APK demo rejimida ishlaydi.** Buyurtmani tasdiqlash savatni tozalaydi va qurilmadagi tarixga demo yozuvini qo‘shadi. Pul yechilmaydi va kuryer chaqirilmaydi.
 
-The form is a local profile, not authentication. Default builds show a demo review sheet. Only confirmation clears the cart.
+## Xarid jarayoni
 
-## Optional order API
+1. Mahalliy profil uchun sinov ismi va telefon raqamini kiriting. SMS orqali tasdiqlash yo‘q.
+2. Mahsulotni uch tildan birida qidiring. Masalan, `olma`, `apple` va `яблоко` bir mahsulotni topadi. Kategoriya, sevimlilar va narx yoki reyting saralashini birga ishlatish mumkin.
+3. Mahsulotni kartadan yoki batafsil oynadan savatga qo‘shing. Bitta mahsulotdan 1–99 birlik olish mumkin. O‘chirilgan qatorni **Qaytarish** tugmasi bilan tiklang.
+4. Savatni tekshiring. Hisobga 15 000 so‘m yetkazish bahosi qo‘shiladi. Tasdiqlashdan oldin ortga qaytsangiz, savat saqlanadi.
 
-Run `cd backend && python3 -m unittest && python3 orders.py` with Python 3.11+. The SQLite service listens on 127.0.0.1:8080. Set ORDER_DB to choose the database path. For Android use a trusted HTTPS reverse proxy and build with `flutter run --dart-define=ORDER_URL=https://YOUR_HOST/orders`. The API accepts 1–99 units per item and recalculates prices including the 15,000 UZS delivery estimate. Keep backend PRICES aligned with lib/data/mock_data.dart.
+### Qurilmada saqlanadigan ma’lumotlar
 
-Only product IDs, quantities, total and a random request ID leave the device. A retry of the same basket within the same open session reuses its key. A matching receipt clears the cart. No phone number, address, payment or dispatch is processed. This is a development service. Before exposing it publicly add authentication, rate limits, deployment monitoring and backups. Browser clients require a same-origin setup or an appropriate proxy.
+[BasketStore](lib/services/basket_store.dart) savat, sevimlilar va oxirgi 30 ta buyurtma xulosasini mahalliy xotirada saqlaydi. Profil kaliti telefon raqamining raqamli qismidan hisoblanadi. **Shu qurilmada ayni raqamni kiritgan odam tarixni ko‘ra oladi.** Sinov raqamidan foydalaning. Ilova ma’lumotlari tozalansa, saqlangan yozuvlar ham o‘chadi.
 
-## Local shopping data
+## Mahalliy ishga tushirish
 
-Search in Uzbek, Russian or English. Combine a category, favorites and price or rating sort. Switching tabs keeps the current filters. On this device, a normalized phone number selects a local basket, saved items and the last 30 checkout summaries. A hash identifies the storage key. This is not a security boundary. Anyone entering the same number on the device can see that history. Use sample profiles only. Clearing app storage removes the records.
+Dart `^3.13.4` bilan mos Flutter SDK kerak. Versiya talablari [pubspec.yaml](pubspec.yaml) faylida. Android uchun SDK va emulyator yoki USB orqali ulangan telefon tayyorlang.
 
-Demo orders have no receipt and are marked separately. Product quantities are limited to 99 per item. A rejected checkout retains the basket.
-
-## Manual check
-
-Add one item from the catalog. Open the same product and add two more units. The cart should show a single row with three units. Open the product again and go back without adding it. The count should remain three.
-
-The [home screen](lib/screens/home_screen.dart) awaits the selected quantity. The [main container](lib/screens/main_container_screen.dart) owns cart mutations.
-
-## Run locally
-
-Install Flutter with a Dart SDK matching [pubspec.yaml](pubspec.yaml). Start an emulator or connect a device, then run these commands from the project root.
-
-```sh
+```bash
+git clone https://github.com/oyatillosadullayev55-u/Meva-market.git
+cd Meva-market
+flutter doctor
 flutter pub get
-flutter analyze
-flutter test
 flutter run
 ```
+
+## Buyurtma serverini sinash
+
+Python 3.11 yoki yangiroq versiya bilan loyiha ildizidan bajaring. Tashqi Python kutubxonalari talab qilinmaydi.
+
+```bash
+python3 -m unittest discover -s backend
+cd backend
+python3 orders.py
+```
+
+[Server](backend/orders.py) `127.0.0.1:8080` manzilida ishlaydi. SQLite fayli sukut bo‘yicha ishchi papkada `orders.sqlite3` nomi bilan yaratiladi. Boshqa yo‘l uchun `ORDER_DB` muhit o‘zgaruvchisini belgilang.
+
+Ikkinchi terminalda sinov buyurtmasini yuboring. Namuna bazaga yozuv qo‘shadi.
+
+```bash
+curl -i http://127.0.0.1:8080/orders \
+  -H 'Content-Type: application/json' \
+  -d '{"request_id":"1234567890abcdef1234567890abcdef","items":{"1":2},"total":45000}'
+```
+
+Ikki birlik olma uchun hisob 2 × 15 000 + 15 000 = 45 000 so‘m. [Katalog](lib/data/mock_data.dart) va serverdagi `PRICES` bir xil bo‘lishi kerak.
+
+| HTTP | Natija |
+| --- | --- |
+| 201 | Yangi buyurtma saqlandi. Javobda `receipt` va `total` qaytadi. |
+| 200 | Xuddi shu so‘rov qayta yuborildi. Avvalgi chek qaytadi. |
+| 400 | So‘rov shakli, mahsulot kodi yoki miqdori noto‘g‘ri. |
+| 409 | Narx server hisobiga mos emas yoki shu identifikator boshqa savat uchun ishlatilgan. |
+| 503 | Bazaga murojaat qilib bo‘lmadi. |
+
+## Ilovani serverga ulash
+
+[OrderApi](lib/services/order_api.dart) faqat HTTPS manzilini qabul qiladi. Lokal server oldiga ishonchli sertifikatli HTTPS proksi o‘rnating. Quyidagi namunaviy manzilni qurilmadan ochiladigan haqiqiy manzil bilan almashtiring.
+
+```bash
+flutter run --dart-define=ORDER_URL=https://example.com/orders
+```
+
+Ilova mahsulot kodlari, miqdorlar, jami summa va tasodifiy so‘rov identifikatorini yuboradi. Ism va telefon yuborilmaydi. Bir sessiyada o‘zgarmagan savatni qayta yuborish avvalgi identifikatordan foydalanadi. Server tasdig‘i olinmasa, savat qoladi.
+
+Xizmat sinov uchun mo‘ljallangan. Ommaviy foydalanishdan oldin autentifikatsiya, so‘rov cheklovlari, monitoring va zaxira nusxalarini sozlash kerak. Web mijoz uchun bir xil domen yoki mos proksi kerak.
+
+## Test va Android APK
+
+Loyiha papkasida quyidagi buyruqlarni bajaring.
+
+```bash
+flutter test
+flutter analyze --no-fatal-infos
+flutter build apk --debug
+```
+
+Lokal APK `build/app/outputs/flutter-apk/app-debug.apk` manziliga yoziladi. [GitHub Actions](https://github.com/oyatillosadullayev55-u/Meva-market/actions/workflows/market-checks.yml) sahifasida muvaffaqiyatli yakunlangan ishni oching. **Artifacts** bo‘limidagi `Meva-market-debug` arxivini yuklab, ichidagi APK’ni ajrating. GitHub sinov arxivini 14 kun saqlaydi.
+
+[Flutter testlari](test/shop_state_test.dart) qidiruv, profil bo‘yicha ajratish, tarix va miqdor chegarasini tekshiradi. [API testlari](backend/test_orders.py) parallel takroriy buyurtmalar va noto‘g‘ri qiymatlarni tekshiradi.
