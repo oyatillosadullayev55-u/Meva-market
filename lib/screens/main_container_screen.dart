@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/product.dart';
 import '../models/cart.dart';
+import '../services/basket_store.dart';
 import '../services/order_api.dart';
 import '../l10n/app_localizations.dart';
 import 'home_screen.dart';
@@ -33,7 +34,46 @@ class MainContainerScreen extends StatefulWidget {
 
 class _MainContainerScreenState extends State<MainContainerScreen> {
   int _currentIndex = 0;
-  final _cart = Cart();
+  late final _store = BasketStore(widget.userPhone);
+  Cart get _cart => _store.cart;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    try {
+      await _store.restore();
+    } catch (_) {
+      _message('storageError');
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  void _message(String key) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(AppLocalizations(widget.language).get(key))));
+  }
+
+  Future<void> _save() async {
+    try {
+      await _store.save();
+    } catch (_) {
+      _message('storageError');
+    }
+  }
+
+  void _toggle(String id) {
+    setState(() {
+      if (!_store.saved.add(id)) _store.saved.remove(id);
+    });
+    _save();
+  }
 
   final _api = OrderApi();
   bool _busy = false;
@@ -47,6 +87,7 @@ class _MainContainerScreenState extends State<MainContainerScreen> {
   Future<void> _checkout() async {
     if (_busy || _cart.count == 0) return;
     final l = AppLocalizations(widget.language);
+    ScaffoldMessenger.of(context).clearSnackBars();
     final items = _cart.items;
     const demo = OrderApi.endpoint == '';
     final confirmed = await showModalBottomSheet<bool>(
@@ -90,7 +131,9 @@ class _MainContainerScreenState extends State<MainContainerScreen> {
         ),
       ),
     );
-    if (!mounted || confirmed != true) return;
+    if (!mounted || confirmed != true || _busy) return;
+    if (items.length != _cart.items.length ||
+        items.any((row) => _cart.quantityOf(row.product.id) != row.quantity)) return;
     setState(() => _busy = true);
     String? receipt;
     try {
@@ -106,7 +149,9 @@ class _MainContainerScreenState extends State<MainContainerScreen> {
       if (mounted) setState(() => _busy = false);
     }
     if (!mounted) return;
-    setState(_cart.clear);
+    setState(() => _store.complete(OrderApi.total(items), receipt));
+    await _save();
+    if (!mounted) return;
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -121,7 +166,13 @@ class _MainContainerScreenState extends State<MainContainerScreen> {
 
   void _addToCart(Product product, {int quantity = 1}) {
     final l10n = AppLocalizations(widget.language);
+    if (_cart.quantityOf(product.id) + quantity > Cart.limit) {
+      _message('maxQty');
+      return;
+    }
     setState(() => _cart.add(product, quantity: quantity));
+    _save();
+    ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -179,19 +230,52 @@ class _MainContainerScreenState extends State<MainContainerScreen> {
   }
 
   void _updateCartQuantity(String id, int delta) {
+    final next = _cart.quantityOf(id) + delta;
+    if (next > Cart.limit) {
+      _message('maxQty');
+      return;
+    }
+    if (next <= 0) {
+      _removeCartItem(id);
+      return;
+    }
     setState(() => _cart.adjust(id, delta));
+    _save();
   }
 
   void _removeCartItem(String id) {
+    final row = _cart.items.firstWhere((item) => item.product.id == id);
     setState(() => _cart.remove(id));
+    _save();
+    final l = AppLocalizations(widget.language);
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(
+        content: Text(l.get('removed')),
+        action: SnackBarAction(
+          label: l.get('undo'),
+          onPressed: () {
+            if (mounted && !_busy) _addToCart(row.product, quantity: row.quantity);
+          },
+        ),
+      ));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations(widget.language);
 
+    if (_loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     final List<Widget> screens = [
-      HomeScreen(language: widget.language, onAddToCart: _addToCart),
+      HomeScreen(
+        language: widget.language,
+        onAddToCart: _addToCart,
+        favorites: _store.saved,
+        onFavorite: _toggle,
+      ),
       CartScreen(
         language: widget.language,
         cartItems: _cart.items,
@@ -200,6 +284,7 @@ class _MainContainerScreenState extends State<MainContainerScreen> {
         onCheckout: _checkout,
       ),
       ProfileScreen(
+        history: _store.history,
         userName: widget.userName,
         userPhone: widget.userPhone,
         language: widget.language,
@@ -213,7 +298,7 @@ class _MainContainerScreenState extends State<MainContainerScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          AbsorbPointer(absorbing: _busy, child: screens[_currentIndex]),
+          AbsorbPointer(absorbing: _busy, child: IndexedStack(index: _currentIndex, children: screens)),
           if (_busy) const Center(child: CircularProgressIndicator()),
         ],
       ),

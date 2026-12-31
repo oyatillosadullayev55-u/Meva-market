@@ -151,7 +151,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               ),
                             ),
                             IconButton(
-                              onPressed: () => setState(() => _quantity++),
+                              onPressed: _quantity < 99 ? () => setState(() => _quantity++) : null,
                               icon: Icon(Icons.add, color: isDark ? Colors.white : Colors.black87),
                             ),
                           ],

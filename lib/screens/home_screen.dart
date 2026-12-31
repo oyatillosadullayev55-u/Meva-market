@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../models/product.dart';
+import '../models/catalog.dart';
 import '../data/mock_data.dart';
 import '../widgets/product_card.dart';
 import '../l10n/app_localizations.dart';
@@ -9,205 +10,193 @@ class HomeScreen extends StatefulWidget {
   final AppLanguage language;
   final Function(Product, {int quantity}) onAddToCart;
 
-  const HomeScreen({super.key, required this.language, required this.onAddToCart});
+  final Set<String> favorites;
+  final ValueChanged<String> onFavorite;
+
+  const HomeScreen({
+    super.key, required this.language, required this.onAddToCart,
+    required this.favorites, required this.onFavorite,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String _selectedCategory = 'Barchasi';
-  String _searchQuery = '';
+  final _search = TextEditingController();
+  String? _category;
+  CatalogSort? _sort;
+  bool _savedOnly = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _reset() {
+    setState(() {
+      _search.clear();
+      _category = null;
+      _sort = null;
+      _savedOnly = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations(widget.language);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final List<String> categories = ['Barchasi', 'Mevalar', 'Tropik', 'Sitrus', 'Rezavorlar'];
-
-    final filteredProducts = kProducts.where((product) {
-      final matchesCategory = _selectedCategory == 'Barchasi' || product.categoryKey == _selectedCategory;
-      final productName = l10n.get(product.nameKey).toLowerCase();
-      final matchesSearch = productName.contains(_searchQuery.toLowerCase());
-      return matchesCategory && matchesSearch;
-    }).toList();
-
+    final l = AppLocalizations(widget.language);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final products = selectProducts(kProducts, query: _search.text,
+      category: _category, sort: _sort,
+      favorites: _savedOnly ? widget.favorites : null,
+    );
+    final active = _savedOnly || _category != null ||
+        _sort != null || _search.text.isNotEmpty;
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return SafeArea(
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.get('deliveryAddress'),
-                            style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey[600], fontSize: 12),
-                          ),
-                          Row(
-                            children: [
-                              const Icon(Icons.location_on, color: Colors.green, size: 18),
-                              const SizedBox(width: 4),
-                              Text(
-                                l10n.get('address'),
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? Colors.white : Colors.black87),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      CircleAvatar(
-                        backgroundColor: Colors.green.shade100,
-                        child: const Icon(Icons.person, color: Colors.green),
-                      ),
-                    ],
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: CustomScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF103D30), Color(0xFF196548)],
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
                   ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    onChanged: (val) => setState(() => _searchQuery = val),
-                    style: TextStyle(color: isDark ? Colors.white : Colors.black87),
-                    decoration: InputDecoration(
-                      hintText: l10n.get('searchHint'),
-                      hintStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
-                      prefixIcon: const Icon(Icons.search, color: Colors.green),
-                      filled: true,
-                      fillColor: isDark ? const Color(0xFF1E1E1E) : Colors.grey.shade100,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
+                  child: Column(children: [
+                    Row(children: [
+                      const Icon(Icons.eco_rounded, color: Color(0xFFCEEE91), size: 32),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(l.get('appTitle'),
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800, color: Colors.white))),
+                      IconButton(
+                        tooltip: l.get('saved'),
+                        isSelected: _savedOnly,
+                        onPressed: () => setState(() => _savedOnly = !_savedOnly),
+                        icon: Badge(
+                          isLabelVisible: widget.favorites.isNotEmpty,
+                          label: Text('${widget.favorites.length}'),
+                          child: Icon(_savedOnly ? Icons.favorite : Icons.favorite_border,
+                             color: _savedOnly ? const Color(0xFFCEEE91) : Colors.white),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _search,
+                      onChanged: (_) => setState(() {}),
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        filled: true, fillColor: colors.surface,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide.none,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        hintText: l.get('searchHint'),
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _search.text.isEmpty ? null : IconButton(
+                          tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+                          onPressed: () => setState(_search.clear),
+                          icon: const Icon(Icons.close),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF2E7D32), Color(0xFF66BB6A)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.get('newHarvest'),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                l10n.get('harvestDesc'),
-                                style: const TextStyle(color: Colors.white70, fontSize: 13),
-                              ),
-                            ],
+                  ]),
+                ),
+              ),
+              SliverToBoxAdapter(child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      for (final category in <String?>[null, ...kProducts.map((p) => p.categoryKey).toSet()])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(l.get(category ?? 'all')),
+                            selected: _category == category,
+                            onSelected: (_) => setState(() => _category = category),
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        const Icon(Icons.local_florist, color: Colors.white, size: 50),
+                    ]),
+                  ),
+                  Row(children: [
+                    Expanded(child: Text(
+                      '${l.get(_savedOnly ? "saved" : "allFruits")} · ${products.length}',
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    )),
+                    if (active) IconButton(
+                      tooltip: l.get('reset'), onPressed: _reset,
+                      icon: const Icon(Icons.filter_alt_off_outlined),
+                    ),
+                    PopupMenuButton<CatalogSort>(
+                      tooltip: l.get('sortBy'),
+                      initialValue: _sort,
+                      icon: Icon(Icons.sort, color: _sort == null ? null : colors.primary),
+                      onSelected: (value) => setState(() => _sort = value),
+                      itemBuilder: (_) => [
+                        for (final sort in CatalogSort.values)
+                          PopupMenuItem(value: sort, child: Text(l.get(sort.name))),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    l10n.get('categories'),
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 40,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: categories.length,
-                      itemBuilder: (context, index) {
-                        final cat = categories[index];
-                        final isSelected = cat == _selectedCategory;
-                        final label = cat == 'Barchasi' ? l10n.get('all') : l10n.get(cat);
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8.0),
-                          child: ChoiceChip(
-                            label: Text(label),
-                            selected: isSelected,
-                            onSelected: (selected) {
-                              setState(() {
-                                _selectedCategory = cat;
-                              });
-                            },
-                            selectedColor: Colors.green.shade700,
-                            labelStyle: TextStyle(
-                              color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
-                              fontWeight: FontWeight.w500,
-                            ),
-                            backgroundColor: isDark ? const Color(0xFF1E1E1E) : null,
-                          ),
+                  ]),
+                ]),
+              )),
+              if (products.isEmpty)
+                SliverToBoxAdapter(child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(children: [
+                    Icon(Icons.search_off, size: 48, color: colors.primary),
+                    const SizedBox(height: 12),
+                    Text(l.get('nothing'), textAlign: TextAlign.center),
+                    TextButton(onPressed: _reset, child: Text(l.get('reset'))),
+                  ]),
+                ))
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  sliver: SliverLayoutBuilder(builder: (context, box) {
+                    final width = box.crossAxisExtent;
+                    final count = (width / (scale > 1.3 ? 240 : 145)).floor().clamp(1, 5).toInt();
+                    return SliverGrid(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: count,
+                        mainAxisExtent: (width / count).clamp(140, 245).toDouble() + 125 * scale.clamp(1, 4).toDouble(),
+                        mainAxisSpacing: 14, crossAxisSpacing: 12,
+                      ),
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final product = products[index];
+                        return ProductCard(
+                          key: ValueKey(product.id),
+                          product: product, language: widget.language,
+                          favorite: widget.favorites.contains(product.id),
+                          onFavorite: () => widget.onFavorite(product.id),
+                          onAdd: () => widget.onAddToCart(product),
+                          onTap: () async {
+                            final quantity = await context.push<int>('/product-detail', extra: product);
+                            if (mounted && quantity != null && quantity > 0) {
+                              widget.onAddToCart(product, quantity: quantity);
+                            }
+                          },
                         );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    l10n.get('allFruits'),
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (filteredProducts.isEmpty)
-            SliverFillRemaining(
-              child: Center(
-                child: Text(l10n.get('searchHint'), style: TextStyle(fontSize: 16, color: isDark ? Colors.grey.shade400 : Colors.grey)),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  childAspectRatio: 0.72,
-                  mainAxisSpacing: 16,
-                  crossAxisSpacing: 16,
-                ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final product = filteredProducts[index];
-                    return ProductCard(
-                      product: product,
-                      language: widget.language,
-                      onTap: () async {
-                        final quantity = await context.push<int>(
-                          '/product-detail',
-                          extra: product,
-                        );
-                        if (!mounted || quantity == null || quantity < 1) return;
-                        widget.onAddToCart(product, quantity: quantity);
-                      },
-                      onAdd: () => widget.onAddToCart(product),
+                      }, childCount: products.length),
                     );
-                  },
-                  childCount: filteredProducts.length,
+                  }),
                 ),
-              ),
-            ),
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
